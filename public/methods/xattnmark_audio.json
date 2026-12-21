@@ -1,0 +1,81 @@
+{
+  "schema_version": "1.0",
+  "id": "xattnmark_audio",
+  "title": "XAttnMark 音频水印",
+  "english": "XAttnMark · Audio Watermarking",
+  "category": "内容水印",
+  "summary": "给音频嵌入 16 位消息，导出后可重新检测并核对消息。",
+  "description": "复现论文《XAttnMark: Learning Robust Audio Watermarking with Cross-Attention》。使用 73,000 步 EMA 权重，支持 16 kHz、单声道、PCM16 WAV，时长 1–60 秒。写入时会对导出的 WAV 重新检测；仅检测使用 identity 阈值。变速后消息归因可能下降。结果链接保留 15 分钟。取消等待后，已开始的推理可能继续完成。",
+  "team": "XAttnMark 复现小组",
+  "version": "1.0.0",
+  "runtime": "华为云 ECS · CPU",
+  "inputs": [
+    {
+      "name": "input_file",
+      "label": "输入 WAV",
+      "kind": "audio",
+      "accept": [
+        "audio/wav",
+        "audio/x-wav",
+        "audio/wave",
+        "audio/vnd.wave"
+      ],
+      "required": true,
+      "max_mb": 2
+    }
+  ],
+  "parameters": [
+    {
+      "name": "mode",
+      "label": "操作",
+      "type": "select",
+      "default": "embed",
+      "required": true,
+      "options": [
+        {
+          "value": "embed",
+          "label": "写入并回读"
+        },
+        {
+          "value": "detect",
+          "label": "仅检测"
+        }
+      ]
+    },
+    {
+      "name": "message",
+      "label": "16 位水印消息",
+      "type": "integer",
+      "default": 2026,
+      "min": 0,
+      "max": 65535,
+      "step": 1,
+      "required": false,
+      "help": "写入时使用，留空默认为 2026；仅检测时忽略。"
+    }
+  ],
+  "examples": [
+    {
+      "title": "写入并回读消息 2026",
+      "description": "五秒原创合成音。原音频未检出，将消息 2026 写入并导出 WAV 后，可以回读并核对 16 位消息。",
+      "input": {
+        "src": "samples/xattnmark_audio/input.wav",
+        "kind": "audio",
+        "label": "原始音频"
+      },
+      "output": {
+        "src": "samples/xattnmark_audio/output.wav",
+        "kind": "audio",
+        "label": "带水印音频"
+      },
+      "parameters": {
+        "mode": "embed",
+        "message": 2026
+      }
+    }
+  ],
+  "adapter": {
+    "type": "http",
+    "endpoint": "/api/xattnmark/process"
+  }
+}

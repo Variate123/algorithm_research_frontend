@@ -1,19 +1,27 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { validateManifest, validateParameters, validateFile, normalizeParameters, safeUrl, defaultsFor } from '../src/lib/contract.js';
+import { algorithmEndpoint, validateManifest, validateParameters, validateFile, normalizeParameters, safeUrl, defaultsFor } from '../src/lib/contract.js';
 import { runAlgorithm, encodeWav, addAudioMarker } from '../src/services/algorithms.js';
 
 const readJson = async path => JSON.parse(await readFile(new URL(path, import.meta.url), 'utf8'));
 const image = await readJson('../public/methods/image_watermark.json');
 const audio = await readJson('../public/methods/audio_marker.json');
 const video = await readJson('../public/templates/video_defense.json');
+const xattnmark = await readJson('../public/methods/xattnmark_audio.json');
 
 test('内置方法、视频模板及参数默认值符合统一契约', () => {
-  for (const method of [image, audio, video]) {
+  for (const method of [image, audio, video, xattnmark]) {
     assert.equal(validateManifest(method), method);
     assert.deepEqual(validateParameters(method, defaultsFor(method)), {});
   }
+});
+
+test('同站点算法地址按页面来源解析，拒绝协议相对地址', () => {
+  const page = 'http://127.0.0.1:8790/#/methods/xattnmark_audio';
+  assert.equal(algorithmEndpoint(xattnmark.adapter.endpoint, page), 'http://127.0.0.1:8790/api/xattnmark/process');
+  assert.throws(() => algorithmEndpoint('//example.com/process', page));
+  assert.throws(() => algorithmEndpoint('/\\example.com/process', page));
 });
 
 test('接入配置拒绝缺失样例、字段冲突、不安全地址和无效默认值', () => {

@@ -1,68 +1,53 @@
-# 算法研究平台
+# XAttnMark 音频水印复现
 
-用于展示与体验内容水印、主动防御方法的统一前端。用户可以查看方法样例，上传图像、音频或视频，填写方法参数，预览并下载处理结果。算法贡献者通过方法配置和 HTTP 接口接入自己的算法。
+本项目将 XAttnMark 的 73,000 步 EMA 权重接入课程「算法研究平台」。从方法列表打开 XAttnMark，上传 WAV，写入消息并下载；将下载的 WAV 重新上传后，可独立检测并核对回读编号。
 
-**小组提交流程：Fork 本仓库 → 在本组仓库完成接入并重写根目录 README → 发起 PR。** PR 标题格式为 `第XX组-选题名称`，XX 填写本组实际组号，选题填写本组实际选题。提交后保持打开，用于集中查看与反馈，默认不合并。详见[算法提交指南](docs/算法提交指南.md)与[小组 README 模板](docs/小组README模板.md)。
-
-## 文档导航
-
-| 你要做什么 | 阅读文档 |
+| 项目 | 信息 |
 | --- | --- |
-| 选择方法、上传素材、获取结果 | [使用说明](docs/使用说明.md) |
-| 定义素材、参数、样例与算法接口 | [算法接入规范](docs/算法接入规范.md) |
-| Fork 仓库、编写小组 README、提交 PR | [算法提交指南](docs/算法提交指南.md) |
-| 准备本组成果说明与附加文档入口 | [小组 README 模板](docs/小组README模板.md) |
-| 检查方法是否已具备使用条件 | [接入自查清单](docs/接入自查清单.md) |
+| 选题 | XAttnMark 音频水印 |
+| 方法 ID | xattnmark_audio |
+| Fork 与接入分支 | Variate123/algorithm_research_frontend / xattnmark-integration |
+| 组号和成员分工 | 由小组确认后补充 |
 
-## 本地运行
+复现依据是 Liu 等的论文《XAttnMark: Learning Robust Audio Watermarking with Cross-Attention》。本组实现包含共享消息嵌入、时间调制、交叉注意力和 TF 掩蔽训练。训练中的自定义对齐初始化和 SEANet 实现与原论文有差异。课程前端继承自 lym-lab 的上游仓库，推理中的 AudioCraft vendor 保留原 MIT 许可。
 
-准备 Node.js 22 或更新的 LTS 版本和 Git：
+## 操作
 
-```bash
-git clone https://github.com/lym-lab/algorithm_research_frontend.git
-cd algorithm_research_frontend
-npm install
-npm run dev
-```
+1. 在「方法集合」选择 **XAttnMark 音频水印**。
+2. 上传 **16 kHz、单声道、PCM16 WAV**（1–60 秒，最多 2 MiB），或点「用样例试一试」。
+3. 选择「写入并回读」，输入 **0–65535** 的整数。留空时使用 **2026**。点击「开始处理」，下载带水印的 WAV 和 JSON 检测报告。
+4. 上传下载的 WAV，将「操作」改为「仅检测」，再次处理。界面显示回读的消息；未检出时报告的 message 为 null。仅检测返回报告。
 
-在浏览器打开终端打印的地址。构建与预览命令：
+[原音频](public/samples/xattnmark_audio/input.wav) · [实际输出](public/samples/xattnmark_audio/output.wav) · [样例检测报告](public/samples/xattnmark_audio/report.json) · [方法配置](public/methods/xattnmark_audio.json)
 
-```bash
-npm run build
-npm run preview
-```
+## 本地启动
 
-`npm test` 运行接口契约与处理逻辑测试，`npm run samples` 重新生成内置样例素材。
+准备 Node.js 22 或更高版本，以及 Python 3.10 和组内交付的 XAttnMark_full73k_final.tar.gz。先单独解压、校验包中的 SHA256SUMS，再使用包的 requirements.txt 安装模型依赖。模型权重 SHA-256 为 68256b3fef4c2209bcde81a851d2574a77976729885ee051a320e335e675a27a。权重随交付包提供。
 
-## 使用流程
+    npm install
+    npm test
+    npm run build
 
-1. 在“方法集合”搜索或筛选方法。
-2. 查看方法详情中的输入、输出样例和效果说明。
-3. 选择素材，填写该方法的参数，点击“开始处理”。
-4. 预览结果，下载结果文件及本次参数记录。
+第一个终端启动模型，将路径替换为实际解压目录：
 
-平台附带图像可见文字水印和音频可听周期标记两个浏览器基础样例，用于体验上传、参数设置与结果下载。论文方法的功能和效果由各方法说明及其算法接口决定。
+    python algorithms/xattnmark_audio/inference_service.py --model-dir /path/to/XAttnMark_full73k --device cpu --port 8787
 
-## 接入方法
+第二个终端启动课程前端和适配服务：
 
-每个方法使用一份 JSON 配置定义输入、参数、样例和 HTTP 接口。前端根据配置生成页面与表单，支持多素材输入和多个结果文件。CPU / GPU 算法均可通过相同接口接入，算法运行环境由各自服务管理。
+    python algorithms/xattnmark_audio/gateway.py --dist dist --port 8790 --inference-port 8787
 
-在“接入算法”页面填写或导入配置，可先登记到当前浏览器测试。每组在自己的 Fork 中添加方法配置、目录索引和样例，并通过 PR 提交成果。根目录 `README.md` 必须介绍本组实际完成的工作，不能直接沿用平台或 baseline 的介绍。
+打开 <http://127.0.0.1:8790/#/methods/xattnmark_audio>。前端和接口由同一进程提供；适配服务接收课程规定的 multipart 数据，再把 WAV 转给本机模型服务。
 
-提交 PR 后，方法可在本组 Fork 中运行，公共仓库通过 PR 集中查看成果。正式加入公共平台目录时，由维护者另外整理已确认的方法配置与样例，保留平台的根目录 README。
+## 华为云演示
 
-## 目录
+ECS 上先启动原 xattnmark-demo 模型服务，在 checkout 中构建前端后，由 xattnmark-course.service 提供课程页面。通过 SSH 转发访问，不需要额外开放 ECS 入站端口：
 
-```text
-public/methods/      方法配置与目录索引
-public/samples/      输入、输出样例
-public/templates/    方法配置模板
-src/components/      素材预览、参数表单、处理工作区
-src/pages/           集合、详情、接入与指南页面
-src/services/        浏览器处理与 HTTP 调用
-src/lib/             配置校验、目录加载与本机登记
-docs/                使用与算法接入文档
-tests/               接口契约与处理逻辑测试
-```
+    ssh -N -L 127.0.0.1:8790:127.0.0.1:8790 root@服务器公网IP
 
-技术栈为 React、Vite、JavaScript 和 CSS。方法页面统一使用 `#/methods/方法ID` 路径。
+保持 PowerShell 窗口打开，在浏览器使用 <http://127.0.0.1:8790/#/methods/xattnmark_audio>。如果调整本地端口，网页也用相应端口。服务器停机期间不能现场推理。
+
+## 已知限制
+
+演示以 CPU 推理，上传后同步等待。取消前端等待时，已经开始的推理可能继续完成。输出 WAV 和 JSON 暂存在内存，链接最多有效 15 分钟，容量满时会提前清除最旧的结果；需留档请及时下载。样例回读使用固定 identity 阈值。变速后可能仍能检出水印，但无法准确回读。离线条件归因使用候选用户池，与页面直接回读的协议不同。
+
+[模型推理源码与许可证](algorithms/xattnmark_audio/inference/) · [HTTP 适配代码](algorithms/xattnmark_audio/gateway.py) · [平台接入规范](docs/算法接入规范.md) · [课程提交指南](docs/算法提交指南.md)

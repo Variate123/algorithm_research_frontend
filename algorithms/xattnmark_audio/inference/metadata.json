@@ -1,0 +1,48 @@
+{
+  "name": "XAttnMark full g100",
+  "source": "main_queue_runs/main-g100-119/full/checkpoint_last.pt",
+  "sha256": "f13bf1933a78429a67de9fd3a3e8ce3933c93cc0bcab4d22a3e5c4e0b64f2331",
+  "step": 73000,
+  "model": {
+    "nbits": 16,
+    "latent_dim": 32,
+    "n_filters": 32,
+    "ratios": [
+      8,
+      5,
+      4,
+      2
+    ],
+    "sample_rate": 16000,
+    "segment_samples": 16000,
+    "generator_residual_layers": 2,
+    "generator_encoder_lstm": 2,
+    "generator_decoder_lstm": 0,
+    "detector_residual_layers": 1,
+    "detector_lstm": 2,
+    "message_conditioning": "temporal",
+    "message_head": "cross_attention",
+    "equal_phase_init": true,
+    "attention_rms_limit": 0.0
+  },
+  "weights": "ema",
+  "sample_rate": 16000,
+  "thresholds": {
+    "aac": 0.6931118369102478,
+    "bandpass": 0.9788867831230164,
+    "boost": 0.9767178297042847,
+    "crop": 0.37411531805992126,
+    "duck": 0.9780240654945374,
+    "echo": 0.9770597219467163,
+    "encodec": 0.4295300841331482,
+    "highpass": 0.9789366722106934,
+    "identity": 0.9772334098815918,
+    "lowpass": 0.9758867621421814,
+    "mp3": 0.9772496819496155,
+    "pink_noise": 0.9772167205810547,
+    "resample": 0.9772374629974365,
+    "smooth": 0.5262197256088257,
+    "speed": 0.19300229847431183,
+    "white_noise": 0.9772048592567444
+  }
+}

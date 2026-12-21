@@ -1,0 +1,19 @@
+{
+  "input": {
+    "score": 0.003949660342186689,
+    "threshold": 0.9772334098815918,
+    "detected": false,
+    "raw_bits": "0001011010000100",
+    "message": null
+  },
+  "requested": 2026,
+  "output": {
+    "score": 0.9999458193778992,
+    "threshold": 0.9772334098815918,
+    "detected": true,
+    "raw_bits": "0000011111101010",
+    "message": 2026
+  },
+  "verified": true,
+  "clipped_fraction": 0.0
+}

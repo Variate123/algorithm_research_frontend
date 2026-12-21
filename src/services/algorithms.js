@@ -1,4 +1,4 @@
-import { normalizeParameters, safeUrl } from '../lib/contract.js';
+import { algorithmEndpoint, normalizeParameters, safeUrl } from '../lib/contract.js';
 
 export function encodeWav(channels, sampleRate) {
   const length = channels[0].length;
@@ -93,8 +93,9 @@ export async function runAlgorithm(method, files, values, signal) {
   Object.entries(files).forEach(([name, file]) => { if (file) body.append(name, file, file.name); });
   body.append('method_id', method.id);
   body.append('parameters', JSON.stringify(parameters));
+  const endpoint = algorithmEndpoint(method.adapter.endpoint);
   let response;
-  try { response = await fetch(method.adapter.endpoint, { method: 'POST', body, signal, credentials: 'omit' }); }
+  try { response = await fetch(endpoint, { method: 'POST', body, signal, credentials: 'omit' }); }
   catch (error) {
     if (error.name === 'AbortError') throw error;
     throw new Error('无法连接算法接口，请确认服务已启动、允许跨域，且接口协议与网页一致。');
@@ -107,7 +108,7 @@ export async function runAlgorithm(method, files, values, signal) {
   if (!Array.isArray(result.artifacts) || !result.artifacts.length || result.artifacts.length > 20) throw new Error('接口需要返回 1–20 个 artifacts 结果文件。');
   const artifacts = result.artifacts.map(artifact => {
     if (!['image', 'audio', 'video', 'json', 'text'].includes(artifact.kind)) throw new Error('接口返回了不支持的结果类型。');
-    return { ...artifact, url: safeUrl(artifact.url, method.adapter.endpoint), filename: typeof artifact.filename === 'string' ? artifact.filename.replace(/[\\/]/g, '_') : 'result', label: typeof artifact.label === 'string' ? artifact.label : '处理结果' };
+    return { ...artifact, url: safeUrl(artifact.url, endpoint), filename: typeof artifact.filename === 'string' ? artifact.filename.replace(/[\\/]/g, '_') : 'result', label: typeof artifact.label === 'string' ? artifact.label : '处理结果' };
   });
   return { artifacts, message: typeof result.message === 'string' ? result.message : '算法处理完成。' };
 }
