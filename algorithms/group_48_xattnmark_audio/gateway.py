@@ -19,6 +19,7 @@ from urllib.request import ProxyHandler, Request, build_opener
 LIMIT = 2 * 1024 * 1024
 BODY_LIMIT = LIMIT + 16384
 TTL = 15 * 60
+METHOD_ID = b"group_48_xattnmark_audio"
 ROUTE = "/api/xattnmark/process"
 ARTIFACT = re.compile(r"/api/xattnmark/files/([a-f0-9]{32})/(output\.wav|report\.json)")
 HTTP = build_opener(ProxyHandler({}))
@@ -50,7 +51,7 @@ def read_form(content_type, body):
                 part.get("Content-Transfer-Encoding")):
             raise RequestProblem(400, "上传字段无效。")
         parts[name] = part.get_payload(decode=True)
-    if parts.get("method_id") != b"xattnmark_audio" or not parts.get("input_file"):
+    if parts.get("method_id") != METHOD_ID or not parts.get("input_file"):
         raise RequestProblem(400, "请选择 XAttnMark 方法并提供 WAV 文件。")
     if len(parts["input_file"]) > LIMIT:
         raise RequestProblem(413, "WAV 文件不能超过 2 MiB。")

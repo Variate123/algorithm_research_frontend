@@ -15,7 +15,6 @@ from urllib.parse import parse_qs, urlsplit
 import numpy as np
 import torch
 
-HERE = Path(__file__).resolve().parent
 MAX_UPLOAD = 2 * 1024 * 1024
 EXPERIMENTS = ("Table1", "Table4", "Table6", "Table7")
 
@@ -127,15 +126,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         route = urlsplit(self.path).path
         app = self.server.app
-        static = {
-            "/": ("index.html", "text/html; charset=utf-8"),
-            "/app.js": ("app.js", "text/javascript; charset=utf-8"),
-            "/styles.css": ("styles.css", "text/css; charset=utf-8"),
-        }
-        if route in static:
-            file, mime = static[route]
-            self.send_data(200, (HERE / file).read_bytes(), mime)
-        elif route == "/healthz":
+        if route == "/healthz":
             self.json(200, {"ready": True, "device": app.device, "checkpoint_step": app.step,
                             "demo_verified": app.case["report"]["verified"]})
         elif route == "/api/case":
