@@ -76,7 +76,7 @@
 
 1. 打开 [XAttnMark 方法页](http://127.0.0.1:8790/#/methods/group_48_xattnmark_audio)，也可从「方法集合」进入。
 2. 点击「用样例试一试」，选择「写入并回读」，保留消息 2026，点击「开始处理」。
-3. 下载输出 WAV 和 JSON 报告。把下载的 WAV 重新上传，切换到「仅检测」，再次运行，确认回读仍为 2026。
+3. 在「处理结果」查看输入和输出的检测分数、阈值、判定及消息回读。下载输出 WAV 和 JSON 报告。把下载的 WAV 重新上传，切换到「仅检测」，再次运行，确认回读仍为 2026。
 
 前端通过同站点 /api/xattnmark/process 请求推理。开发时保持两项服务运行，再用 npm run dev 启动 Vite，其 API 代理指向 8790。云端访问、服务检查和版本更新步骤见附加说明。 [方法配置](public/methods/group_48_xattnmark_audio.json) · [HTTP 适配](algorithms/group_48_xattnmark_audio/gateway.py) · [部署与接口说明](docs/group-48-deployment.md)
 
