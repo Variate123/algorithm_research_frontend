@@ -7,7 +7,7 @@ const validMessage = value => Number.isInteger(value) && value >= 0 && value <= 
 const validDetection = value => value && validScore(value.score) &&
   validScore(value.threshold) && typeof value.detected === 'boolean';
 
-function DetectionCard({ label, detection, showMessage }) {
+function DetectionCard({ label, detection }) {
   const { score, threshold, detected, message } = detection;
   return <article className="xattnmark-detection">
     <div className="xattnmark-detection-heading">
@@ -19,7 +19,7 @@ function DetectionCard({ label, detection, showMessage }) {
     <dl className="xattnmark-metrics">
       <div><dt>检测分数</dt><dd className="xattnmark-score">{percent(score)}</dd></div>
       <div><dt>检测阈值（identity）</dt><dd>{percent(threshold)}</dd></div>
-      {showMessage && <div><dt>回读消息</dt><dd>{detected && validMessage(message) ? message : '—'}</dd></div>}
+      {detected && <div><dt>检出水印消息</dt><dd>{validMessage(message) ? message : '未能回读'}</dd></div>}
     </dl>
   </article>;
 }
@@ -76,7 +76,7 @@ function ReportDetails({ url }) {
     {report && <>
       <p>分数达到阈值即判为检出。这是当前音频的模型打分，整体检测准确率另见离线评测。</p>
       <div className="xattnmark-detections">
-        <DetectionCard label={report.output ? '原始输入音频' : '待检测音频'} detection={report.input} showMessage={!report.output} />
+        <DetectionCard label={report.output ? '原始输入音频' : '待检测音频'} detection={report.input} />
         {report.output && <DetectionCard label="导出的带水印 WAV" detection={report.output} />}
       </div>
       {report.output && <Readback report={report} />}
