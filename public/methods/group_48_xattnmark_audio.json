@@ -52,6 +52,13 @@
       "step": 1,
       "required": false,
       "help": "写入时使用，留空默认为 2026；仅检测时忽略。"
+    },
+    {
+      "name": "reduced_strength",
+      "label": "降低水印强度",
+      "type": "boolean",
+      "default": false,
+      "help": "关闭使用原始强度（1.0 倍），开启将水印幅度降至 0.5 倍。仅检测时忽略。较低强度在压缩、变速后的表现尚未验证。"
     }
   ],
   "examples": [
@@ -70,7 +77,8 @@
       },
       "parameters": {
         "mode": "embed",
-        "message": 2026
+        "message": 2026,
+        "reduced_strength": false
       }
     }
   ],

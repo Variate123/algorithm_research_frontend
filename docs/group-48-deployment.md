@@ -42,7 +42,7 @@ POST /api/xattnmark/process 接收 multipart/form-data：
 | --- | --- |
 | input_file | 一份符合格式限制的 WAV |
 | method_id | group_48_xattnmark_audio |
-| parameters | JSON 字符串，如 {"mode":"embed","message":2026} |
+| parameters | JSON 字符串，如 {"mode":"embed","message":2026,"reduced_strength":true}。reduced_strength 可省略；默认关闭（1.0 倍），开启为 0.5 倍，仅写入时生效。 |
 
 例如，先运行两项服务，再在仓库根目录执行：
 

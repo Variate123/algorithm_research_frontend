@@ -45,7 +45,7 @@ def wav_bytes(samples):
     return buf.getvalue(), pcm.astype(np.float32) / 32768
 
 
-def case_payload(inference, source, samples, message=None):
+def case_payload(inference, source, samples, message=None, strength=1.0):
     report = {"input": inference.detect(samples)}
     result = {
         "report": report, "seconds": len(samples) / 16000,
@@ -56,6 +56,8 @@ def case_payload(inference, source, samples, message=None):
         return result
 
     predicted = inference.embed(samples, message)
+    if strength != 1.0:
+        predicted = samples + strength * (predicted - samples)
     if not np.isfinite(predicted).all():
         raise RuntimeError("Non-finite model output")
     encoded, output = wav_bytes(predicted)
@@ -67,7 +69,7 @@ def case_payload(inference, source, samples, message=None):
     signal = float(np.mean(samples ** 2))
     snr = float(10 * np.log10(signal / noise)) if signal > 0 and noise > 0 else None
     report.update(
-        requested=message, requested_bits=bits, output=decoded,
+        requested=message, requested_bits=bits, strength=strength, output=decoded,
         verified=decoded["detected"] and decoded["message"] == message,
         bit_matches=matches, bit_total=16, waveform_snr=snr,
         residual_rms=noise ** 0.5,
@@ -94,10 +96,10 @@ class App:
             with (model_dir / "results" / f"{name}.csv").open(encoding="utf-8", newline="") as stream:
                 self.results[name] = list(csv.DictReader(stream))
 
-    def run(self, audio, message):
+    def run(self, audio, message, strength=1.0):
         x = read_pcm16(audio)
         with self.lock:
-            return case_payload(self.model, audio, x, message)
+            return case_payload(self.model, audio, x, message, strength)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -155,17 +157,24 @@ class Handler(BaseHTTPRequestHandler):
         args = parse_qs(parsed.query, keep_blank_values=True)
         mode = args.get("mode", ["embed"])[0]
         raw_message = args.get("message", ["2026"])[0]
+        raw_strength = args.get("strength", ["1"])[0]
         if mode not in ("embed", "detect") or (mode == "embed" and (
             not raw_message.isascii() or not raw_message.isdecimal() or len(raw_message) > 5 or
             int(raw_message) > 65535
         )):
             self.json(400, {"error": "嵌入消息必须是 0–65535 的整数。"})
             return
+        if mode == "embed" and raw_strength not in {"1", "1.0", "0.5"}:
+            self.json(400, {"error": "水印强度必须是 1.0 或 0.5 倍。"})
+            return
         try:
             audio = self.rfile.read(length)
             if len(audio) != length:
                 raise ValueError("truncated request")
-            response = self.server.app.run(audio, int(raw_message) if mode == "embed" else None)
+            response = (
+                self.server.app.run(audio, int(raw_message), float(raw_strength))
+                if mode == "embed" else self.server.app.run(audio, None)
+            )
         except (wave.Error, ValueError, EOFError):
             self.json(422, {"error": "需要 16 kHz、单声道、PCM16 WAV，时长 1–60 秒。"})
             return

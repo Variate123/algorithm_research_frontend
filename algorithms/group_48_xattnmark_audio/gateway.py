@@ -59,13 +59,16 @@ def read_form(content_type, body):
         values = json.loads(parts.get("parameters", b"{}"))
     except (ValueError, RecursionError):
         raise RequestProblem(400, "算法参数需要合法的 JSON。")
-    if not isinstance(values, dict) or values.keys() - {"mode", "message"}:
+    if not isinstance(values, dict) or values.keys() - {"mode", "message", "reduced_strength"}:
         raise RequestProblem(400, "算法参数无效。")
     mode = values.get("mode", "embed")
     number = values.get("message", 2026)
     if mode not in ("embed", "detect") or (mode == "embed" and (type(number) is not int or not 0 <= number <= 65535)):
         raise RequestProblem(400, "写入消息必须是 0–65535 的整数。")
-    return parts["input_file"], mode, number
+    reduced_strength = values.get("reduced_strength", False)
+    if type(reduced_strength) is not bool:
+        raise RequestProblem(400, "降低水印强度须为布尔值。")
+    return parts["input_file"], mode, number, 0.5 if reduced_strength else 1.0
 
 
 class Results:
@@ -94,8 +97,11 @@ class Results:
             return entry[1].get(name) if entry else None
 
 
-def infer(port, source, mode, number):
-    query = urlencode({"mode": mode, "message": number} if mode == "embed" else {"mode": mode})
+def infer(port, source, mode, number, strength):
+    params = {"mode": mode}
+    if mode == "embed":
+        params.update(message=number, strength=strength)
+    query = urlencode(params)
     request = Request(f"http://127.0.0.1:{port}/api/analyze?{query}", data=source, headers={"Content-Type": "audio/wav"})
     try:
         with HTTP.open(request, timeout=80) as response:
@@ -170,11 +176,11 @@ class Handler(SimpleHTTPRequestHandler):
             raw = self.rfile.read(length)
             if len(raw) != length:
                 raise RequestProblem(400, "上传的数据不完整。")
-            audio, mode, number = read_form(content_type, raw)
+            audio, mode, number, strength = read_form(content_type, raw)
             if not self.server.inference_slots.acquire(blocking=False):
                 raise RequestProblem(503, "推理服务正在处理其他文件，请稍后重试。")
             try:
-                result = infer(self.server.inference_port, audio, mode, number)
+                result = infer(self.server.inference_port, audio, mode, number, strength)
             finally:
                 self.server.inference_slots.release()
             report = result["report"]

@@ -25,7 +25,7 @@ function DetectionCard({ label, detection }) {
 }
 
 function Readback({ report }) {
-  const { requested, output, verified, bit_matches, bit_total } = report;
+  const { requested, output, verified, bit_matches, bit_total, strength } = report;
   const read = output.detected && validMessage(output.message);
   const showBits = read && Number.isInteger(bit_total) && bit_total > 0 &&
     Number.isInteger(bit_matches) && bit_matches >= 0 && bit_matches <= bit_total;
@@ -38,6 +38,7 @@ function Readback({ report }) {
     </div>
     <dl className="xattnmark-metrics">
       <div><dt>写入消息</dt><dd>{validMessage(requested) ? requested : '—'}</dd></div>
+      {(strength === 1 || strength === 0.5) && <div><dt>水印强度</dt><dd>{strength.toFixed(1)} 倍</dd></div>}
       <div><dt>回读消息</dt><dd>{read ? output.message : '—'}</dd></div>
       {showBits && <div><dt>位匹配</dt><dd>{bit_matches}/{bit_total}</dd></div>}
     </dl>

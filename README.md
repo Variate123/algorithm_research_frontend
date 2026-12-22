@@ -42,6 +42,7 @@
 | --- | --- | --- | --- |
 | mode | 选项 | embed 或 detect，默认 embed | 写入并回读，或仅检测 |
 | message | 整数 | 0–65535，留空使用 2026 | 写入的 16 位消息；仅检测时不使用 |
+| reduced_strength | 开关 | 默认关闭（1.0 倍），开启为 0.5 倍 | 降低嵌入时的水印幅度；仅检测时不使用 |
 
 写入返回带水印的 output.wav 和检测报告 report.json。仅检测返回 report.json。检测分数达到约 0.97723 的 identity 阈值时，message 给出回读整数；未检出时为 null。写入报告中的 verified 表示导出 WAV 被检出且回读值等于写入值。
 
@@ -76,7 +77,7 @@
 
 1. 打开 [XAttnMark 方法页](http://127.0.0.1:8790/#/methods/group_48_xattnmark_audio)，也可从「方法集合」进入。
 2. 点击「用样例试一试」，选择「写入并回读」，保留消息 2026，点击「开始处理」。
-3. 在「处理结果」查看输入和输出的检测分数、阈值、判定及消息回读。下载输出 WAV 和 JSON 报告。把下载的 WAV 重新上传，切换到「仅检测」，再次运行，确认回读仍为 2026。
+3. 在「处理结果」查看输入和输出的检测分数、阈值、判定及消息回读。需要试听较低强度时，开启「降低水印强度」并重新运行。下载输出 WAV 和 JSON 报告。把下载的 WAV 重新上传，切换到「仅检测」，再次运行，核对回读消息。
 
 前端通过同站点 /api/xattnmark/process 请求推理。开发时保持两项服务运行，再用 npm run dev 启动 Vite，其 API 代理指向 8790。云端访问、服务检查和版本更新步骤见附加说明。 [方法配置](public/methods/group_48_xattnmark_audio.json) · [HTTP 适配](algorithms/group_48_xattnmark_audio/gateway.py) · [部署与接口说明](docs/group-48-deployment.md)
 
