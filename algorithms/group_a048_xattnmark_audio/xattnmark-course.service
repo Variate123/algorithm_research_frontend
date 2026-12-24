@@ -8,7 +8,7 @@ Type=simple
 DynamicUser=yes
 WorkingDirectory=/opt/xattnmark-course
 Environment=PYTHONDONTWRITEBYTECODE=1
-ExecStart=/usr/bin/python3 /opt/xattnmark-course/algorithms/group_48_xattnmark_audio/gateway.py --dist /opt/xattnmark-course/dist --port 8790 --inference-port 8787
+ExecStart=/usr/bin/python3 /opt/xattnmark-course/algorithms/group_a048_xattnmark_audio/gateway.py --dist /opt/xattnmark-course/dist --port 8790 --inference-port 8787
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes

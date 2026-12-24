@@ -8,7 +8,7 @@ const readJson = async path => JSON.parse(await readFile(new URL(path, import.me
 const image = await readJson('../public/methods/image_watermark.json');
 const audio = await readJson('../public/methods/audio_marker.json');
 const video = await readJson('../public/templates/video_defense.json');
-const xattnmark = await readJson('../public/methods/group_48_xattnmark_audio.json');
+const xattnmark = await readJson('../public/methods/group_a048_xattnmark_audio.json');
 
 test('内置方法、视频模板及参数默认值符合统一契约', () => {
   for (const method of [image, audio, video, xattnmark]) {
@@ -18,7 +18,7 @@ test('内置方法、视频模板及参数默认值符合统一契约', () => {
 });
 
 test('同站点算法地址按页面来源解析，拒绝协议相对地址', () => {
-  const page = 'http://127.0.0.1:8790/#/methods/group_48_xattnmark_audio';
+  const page = 'http://127.0.0.1:8790/#/methods/group_a048_xattnmark_audio';
   assert.equal(algorithmEndpoint(xattnmark.adapter.endpoint, page), 'http://127.0.0.1:8790/api/xattnmark/process');
   assert.throws(() => algorithmEndpoint('//example.com/process', page));
   assert.throws(() => algorithmEndpoint('/\\example.com/process', page));

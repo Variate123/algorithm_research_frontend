@@ -1,4 +1,4 @@
-# 第48组案例与结果分析
+# A048 组案例与结果分析
 
 ## 云端案例
 
@@ -12,7 +12,7 @@
 | 写入 / 回读消息 | 2026 / 2026，16 位全部一致 |
 | 输出裁剪比例 | 0% |
 
-可对照[原音频](../public/samples/group_48_xattnmark_audio/input.wav)、[带水印音频](../public/samples/group_48_xattnmark_audio/output.wav)和[样例检测报告](../public/samples/group_48_xattnmark_audio/report.json)。检测分数是对单个文件的评分。试听可以比较听感，零裁剪只说明输出幅度没有越界。
+可对照[原音频](../public/samples/group_a048_xattnmark_audio/input.wav)、[带水印音频](../public/samples/group_a048_xattnmark_audio/output.wav)和[样例检测报告](../public/samples/group_a048_xattnmark_audio/report.json)。检测分数是对单个文件的评分。试听可以比较听感，零裁剪只说明输出幅度没有越界。
 
 ## MusicCaps 离线评测
 
@@ -28,7 +28,7 @@
 
 条件归因只统计已检出的样本，并在候选用户池中匹配。离线阈值按编辑校准，课程页面则使用固定阈值直接回读。以下原始汇总表来自 73k 复现交付包：
 
-- [Table 1：各编辑的检测与归因](../algorithms/group_48_xattnmark_audio/results/Table1.csv)
-- [Table 4：音质与损失消融](../algorithms/group_48_xattnmark_audio/results/Table4.csv)
-- [Table 6：检测准确率与 AUC](../algorithms/group_48_xattnmark_audio/results/Table6.csv)
-- [Table 7：不同候选池的归因](../algorithms/group_48_xattnmark_audio/results/Table7.csv)
+- [Table 1：各编辑的检测与归因](../algorithms/group_a048_xattnmark_audio/results/Table1.csv)
+- [Table 4：音质与损失消融](../algorithms/group_a048_xattnmark_audio/results/Table4.csv)
+- [Table 6：检测准确率与 AUC](../algorithms/group_a048_xattnmark_audio/results/Table6.csv)
+- [Table 7：不同候选池的归因](../algorithms/group_a048_xattnmark_audio/results/Table7.csv)

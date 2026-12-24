@@ -19,7 +19,7 @@ from urllib.request import ProxyHandler, Request, build_opener
 LIMIT = 2 * 1024 * 1024
 BODY_LIMIT = LIMIT + 16384
 TTL = 15 * 60
-METHOD_ID = b"group_48_xattnmark_audio"
+METHOD_ID = b"group_a048_xattnmark_audio"
 ROUTE = "/api/xattnmark/process"
 ARTIFACT = re.compile(r"/api/xattnmark/files/([a-f0-9]{32})/(output\.wav|report\.json)")
 HTTP = build_opener(ProxyHandler({}))
