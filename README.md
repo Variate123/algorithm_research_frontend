@@ -20,7 +20,7 @@
 
 - 论文为 Yixin Liu、Lie Lu、Jihui Jin、Lichao Sun 和 Andrea Fanelli 的《XAttnMark: Learning Robust Audio Watermarking with Cross-Attention》（2025 年预印本，本次对照 v3）。[arXiv 论文](https://arxiv.org/abs/2502.04230v3)
 - 平台前端基于课程上游代码的 bc0f399。SEANet 相关组件参考 Meta AudioCraft，随源码保留第三方许可。[课程上游版本](https://github.com/lym-lab/algorithm_research_frontend/tree/bc0f3995608f42b1b225e087f8062287e32376b7) · [AudioCraft](https://github.com/facebookresearch/audiocraft) · [第三方许可证](algorithms/group_a048_xattnmark_audio/inference/xattnmark_repro/vendor/LICENSE)
-- 推理使用本组 73,000 步 EMA 导出版本。训练使用了自定义对齐初始化，SEANet 实现与论文有差异。 [推理源码](algorithms/group_a048_xattnmark_audio/inference/) · [模型元数据](algorithms/group_a048_xattnmark_audio/inference/metadata.json)
+- 发布的权重为本组 `paper-fast-119/full` 的 73,000 步 EMA 导出。训练使用了自定义对齐初始化，SEANet 实现与论文有差异。 [课程服务源码](algorithms/group_a048_xattnmark_audio/)
 
 ## 3. 本组实现内容
 
@@ -48,39 +48,31 @@
 
 ## 5. 环境与安装
 
-云端验证环境为华为云 ECS、Ubuntu 22.04、Python 3.10、PyTorch 2.5.1（cu118 构建，以 CPU 模式运行）和 NumPy 2.2.6。前端需要 Node.js 22 或更新版本。交付包另提供 PyTorch 2.1.0 的 Python 3.10 依赖配方，可用于本地 CPU 推理。运行推理无需下载训练集或验证集。 [交付依赖](algorithms/group_a048_xattnmark_audio/inference/requirements.txt)
+云端课程服务的验收环境为华为云 ECS、Ubuntu 22.04、Python 3.10 和 CPU 模式的 PyTorch 2.5.1。前端构建需要 Node.js 22 或更新版本。本节下载的新包可独立加载，运行模型无需训练集。
 
-从 [GitHub Release 下载 XAttnMark_full73k_final.tar.gz](https://github.com/Variate123/algorithm_research_frontend/releases/download/a048-xattnmark-73k-v1.0.0/XAttnMark_full73k_final.tar.gz)，放到本仓库根目录后，在 Linux 或 WSL 执行：
+从 [GitHub Release 下载 paper-fast-119-full-ema.tar.gz](https://github.com/Variate123/algorithm_research_frontend/releases/download/a048-xattnmark-paper-fast-119-v1.0.0/paper-fast-119-full-ema.tar.gz)，放到本仓库根目录后，在 Linux 或 WSL 执行：
 
-    echo 'a4ed284b579610072b6ac3f82b2c67963c9b97789f5fa2bbfd94922f7379bc49  XAttnMark_full73k_final.tar.gz' | sha256sum -c
+    echo '5234a4520eaf442368cd84e06a44c69d4506da301bc179a1ec62e16d6fb3cdab  paper-fast-119-full-ema.tar.gz' | sha256sum -c
     mkdir -p models
-    tar -xzf XAttnMark_full73k_final.tar.gz -C models
-    (cd models/XAttnMark_full73k && sha256sum -c SHA256SUMS)
+    tar -xzf paper-fast-119-full-ema.tar.gz -C models
     python3.10 -m venv .venv
     . .venv/bin/activate
-    python -m pip install -r models/XAttnMark_full73k/requirements.txt
-    npm install
-    npm test
-    npm run build
+    python -m pip install torch==2.1.0 --index-url https://download.pytorch.org/whl/cpu
+    (cd models/report && python -c 'from infer import load; model = load("cpu"); print(type(model).__name__)')
 
-权重文件位于 models/XAttnMark_full73k/full_73000_ema.pt，SHA-256 为 68256b3fef4c2209bcde81a851d2574a77976729885ee051a320e335e675a27a。GitHub 仓库提供代码和公开样例，权重通过交付包提供。
+权重位于 `models/report/ema.pt`，SHA-256 为 `ad98b945985a17997b935f454487065951656ae8339cad3a8d1bcdea5a3fca6c`。包内的 `infer.load()` 会校验权重并加载对应结构。 `model.watermark(x, bits)` 接收形状为 `[B, 1, 16000]` 的 16 kHz 单声道浮点波形和 `[B, 16]` 的二进制消息；`model.detector(y)` 返回检测分数和消息 logits。包内不含校准后的检测阈值。
 
 ## 6. 启动与运行
 
-在仓库根目录，用第一个终端启动推理服务：
+新发布的权重包用于独立推理，按上一节加载。课程页面及下方样例仍对应已验收的云端部署。将新包切换到课程服务前，需要按其验证协议校准检测阈值，并接入服务所需的模型配置。
 
-    . .venv/bin/activate
-    python algorithms/group_a048_xattnmark_audio/inference_service.py --model-dir models/XAttnMark_full73k --device cpu --port 8787
-
-用第二个终端启动课程页面和 HTTP 适配：
-
-    python3 algorithms/group_a048_xattnmark_audio/gateway.py --dist dist --port 8790 --inference-port 8787
+体验已部署的课程页面时，先建立 SSH 隧道，详见[部署说明](docs/group-a048-deployment.md)。
 
 1. 打开 [XAttnMark 方法页](http://127.0.0.1:8790/#/methods/group_a048_xattnmark_audio)，也可从「方法集合」进入。
 2. 点击「用样例试一试」，选择「写入并回读」，保留消息 2026，点击「开始处理」。
 3. 在「处理结果」查看输入和输出的检测分数、阈值、判定及消息回读。需要试听较低强度时，开启「降低水印强度」并重新运行。下载输出 WAV 和 JSON 报告。把下载的 WAV 重新上传，切换到「仅检测」，再次运行，核对回读消息。
 
-前端通过同站点 /api/xattnmark/process 请求推理。开发时保持两项服务运行，再用 npm run dev 启动 Vite，其 API 代理指向 8790。云端访问、服务检查和版本更新步骤见附加说明。 [方法配置](public/methods/group_a048_xattnmark_audio.json) · [HTTP 适配](algorithms/group_a048_xattnmark_audio/gateway.py) · [部署与接口说明](docs/group-a048-deployment.md)
+前端通过同站点 `/api/xattnmark/process` 请求推理。开发前端可运行 `npm install`、`npm test`、`npm run build`，再用 `npm run dev` 启动 Vite，其 API 代理指向 8790。 [方法配置](public/methods/group_a048_xattnmark_audio.json) · [HTTP 适配](algorithms/group_a048_xattnmark_audio/gateway.py) · [部署与接口说明](docs/group-a048-deployment.md)
 
 ## 7. 样例与实际结果
 
@@ -88,7 +80,7 @@
 | --- | --- | --- | --- | --- |
 | 5 秒原创合成音 | [input.wav](public/samples/group_a048_xattnmark_audio/input.wav) | [output.wav](public/samples/group_a048_xattnmark_audio/output.wav) · [report.json](public/samples/group_a048_xattnmark_audio/report.json) | mode=embed，message=2026 | 输入未检出，输出检出并读回 2026，16/16 位一致。 |
 
-离线 16 种编辑平均检测准确率为 **99.86%**，平均条件归因为 **94.93%**。变速下检测准确率为 **98.02%**，条件归因为 **19.64%**。完整模型的 SI-SNR 为 **12.22 dB**、PESQ 为 **2.48**，均低于论文表中的数值。 [案例与结果分析](docs/group-a048-results.md)
+已归档的离线评测中，16 种编辑平均检测准确率为 **99.86%**，平均条件归因为 **94.93%**。变速下检测准确率为 **98.02%**，条件归因为 **19.64%**。完整模型的 SI-SNR 为 **12.22 dB**、PESQ 为 **2.48**，均低于论文表中的数值。这些数字属于归档评测，本次新下载包未重新执行这批评测。 [案例与结果分析](docs/group-a048-results.md)
 
 ## 8. 验证与已知限制
 

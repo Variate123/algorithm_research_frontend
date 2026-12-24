@@ -25,7 +25,7 @@
     sudo systemctl enable xattnmark-course.service
     sudo systemctl restart xattnmark-course.service
 
-新建环境时，应先按 README 安装模型并启动推理服务。课程 systemd 单元依赖 xattnmark-demo.service，需先将 README 中的推理启动命令配置为该单元或按 README 用两个终端启动。 [课程部署单元](../algorithms/group_a048_xattnmark_audio/xattnmark-course.service)
+课程 systemd 单元依赖已部署的 `xattnmark-demo.service`。README 中发布的独立 EMA 包没有校准后的检测阈值，不能直接替换该服务的模型目录。 [课程部署单元](../algorithms/group_a048_xattnmark_audio/xattnmark-course.service)
 
 检查云端服务：
 
