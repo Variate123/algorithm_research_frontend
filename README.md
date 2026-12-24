@@ -50,8 +50,9 @@
 
 云端验证环境为华为云 ECS、Ubuntu 22.04、Python 3.10、PyTorch 2.5.1（cu118 构建，以 CPU 模式运行）和 NumPy 2.2.6。前端需要 Node.js 22 或更新版本。交付包另提供 PyTorch 2.1.0 的 Python 3.10 依赖配方，可用于本地 CPU 推理。运行推理无需下载训练集或验证集。 [交付依赖](algorithms/group_a048_xattnmark_audio/inference/requirements.txt)
 
-向小组获取 XAttnMark_full73k_final.tar.gz，放到本仓库根目录后，在 Linux 或 WSL 执行：
+从 [GitHub Release 下载 XAttnMark_full73k_final.tar.gz](https://github.com/Variate123/algorithm_research_frontend/releases/download/a048-xattnmark-73k-v1.0.0/XAttnMark_full73k_final.tar.gz)，放到本仓库根目录后，在 Linux 或 WSL 执行：
 
+    echo 'a4ed284b579610072b6ac3f82b2c67963c9b97789f5fa2bbfd94922f7379bc49  XAttnMark_full73k_final.tar.gz' | sha256sum -c
     mkdir -p models
     tar -xzf XAttnMark_full73k_final.tar.gz -C models
     (cd models/XAttnMark_full73k && sha256sum -c SHA256SUMS)
