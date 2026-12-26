@@ -44,29 +44,44 @@
 | message | 整数 | 0–65535，留空使用 2026 | 写入的 16 位消息；仅检测时不使用 |
 | reduced_strength | 开关 | 默认关闭（1.0 倍），开启为 0.5 倍 | 降低嵌入时的水印幅度；仅检测时不使用 |
 
-写入返回带水印的 output.wav 和检测报告 report.json。仅检测返回 report.json。检测分数达到约 0.97723 的 identity 阈值时，message 给出回读整数；未检出时为 null。写入报告中的 verified 表示导出 WAV 被检出且回读值等于写入值。
+写入返回带水印的 WAV 和 JSON 检测报告。仅检测返回 JSON 报告。现场使用 PaperFast Full 的 identity 阈值 `0.9938837289810181`。检出后返回回读整数；未检出时消息为 `null`。写入报告中的 `verified` 表示导出的 WAV 被检出，且回读值等于写入值。
 
 ## 5. 环境与安装
 
-云端课程服务的验收环境为华为云 ECS、Ubuntu 22.04、Python 3.10 和 CPU 模式的 PyTorch 2.5.1。前端构建需要 Node.js 22 或更新版本。本节下载的新包可独立加载，运行模型无需训练集。
+云端运行环境为华为云 ECS、Ubuntu 22.04、Python 3.10 和 CPU 模式的 PyTorch 2.5.1。前端构建需要 Node.js 22 或更新版本。运行推理无需训练集。
 
 从 [GitHub Release 下载 paper-fast-119-full-ema.tar.gz](https://github.com/Variate123/algorithm_research_frontend/releases/download/a048-xattnmark-paper-fast-119-v1.0.0/paper-fast-119-full-ema.tar.gz)，放到本仓库根目录后，在 Linux 或 WSL 执行：
 
     echo '5234a4520eaf442368cd84e06a44c69d4506da301bc179a1ec62e16d6fb3cdab  paper-fast-119-full-ema.tar.gz' | sha256sum -c
-    mkdir -p models
-    tar -xzf paper-fast-119-full-ema.tar.gz -C models
+    mkdir -p models/paperfast-119
+    tar -xzf paper-fast-119-full-ema.tar.gz -C models/paperfast-119
     python3.10 -m venv .venv
     . .venv/bin/activate
-    python -m pip install torch==2.1.0 --index-url https://download.pytorch.org/whl/cpu
-    (cd models/report && python -c 'from infer import load; model = load("cpu"); print(type(model).__name__)')
+    python -m pip install numpy
+    python -m pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+    npm install
+    npm test
+    npm run build
 
-权重位于 `models/report/ema.pt`，SHA-256 为 `ad98b945985a17997b935f454487065951656ae8339cad3a8d1bcdea5a3fca6c`。包内的 `infer.load()` 会校验权重并加载对应结构。 `model.watermark(x, bits)` 接收形状为 `[B, 1, 16000]` 的 16 kHz 单声道浮点波形和 `[B, 16]` 的二进制消息；`model.detector(y)` 返回检测分数和消息 logits。包内不含校准后的检测阈值。
+权重位于 `models/paperfast-119/report/ema.pt`，SHA-256 为 `ad98b945985a17997b935f454487065951656ae8339cad3a8d1bcdea5a3fca6c`。启动时，服务会核对导出信息与校准配置的来源和模型结构，并校验 EMA 文件。 [正式版校准配置](algorithms/group_a048_xattnmark_audio/inference/metadata.json)
 
 ## 6. 启动与运行
 
-新发布的权重包用于独立推理，按上一节加载。课程页面及下方样例仍对应已验收的云端部署。将新包切换到课程服务前，需要按其验证协议校准检测阈值，并接入服务所需的模型配置。
+在仓库根目录将校准配置、四张结果表和演示样例放入模型目录，再启动推理：
 
-体验已部署的课程页面时，先建立 SSH 隧道，详见[部署说明](docs/group-a048-deployment.md)。
+    . .venv/bin/activate
+    model_dir=models/paperfast-119/report
+    cp algorithms/group_a048_xattnmark_audio/inference/metadata.json "$model_dir/"
+    cp -r algorithms/group_a048_xattnmark_audio/results "$model_dir/"
+    mkdir -p "$model_dir/samples/xattnmark_audio"
+    cp public/samples/group_a048_xattnmark_audio/* "$model_dir/samples/xattnmark_audio/"
+    python algorithms/group_a048_xattnmark_audio/inference_service.py --model-dir "$model_dir" --device cpu --port 8787
+
+用另一个终端启动课程页面：
+
+    python3 algorithms/group_a048_xattnmark_audio/gateway.py --dist dist --port 8790 --inference-port 8787
+
+体验华为云上的课程页面时，先建立 SSH 隧道。 [部署说明](docs/group-a048-deployment.md)
 
 1. 打开 [XAttnMark 方法页](http://127.0.0.1:8790/#/methods/group_a048_xattnmark_audio)，也可从「方法集合」进入。
 2. 点击「用样例试一试」，选择「写入并回读」，保留消息 2026，点击「开始处理」。
@@ -80,11 +95,11 @@
 | --- | --- | --- | --- | --- |
 | 5 秒原创合成音 | [input.wav](public/samples/group_a048_xattnmark_audio/input.wav) | [output.wav](public/samples/group_a048_xattnmark_audio/output.wav) · [report.json](public/samples/group_a048_xattnmark_audio/report.json) | mode=embed，message=2026 | 输入未检出，输出检出并读回 2026，16/16 位一致。 |
 
-已归档的离线评测中，16 种编辑平均检测准确率为 **99.86%**，平均条件归因为 **94.93%**。变速下检测准确率为 **98.02%**，条件归因为 **19.64%**。完整模型的 SI-SNR 为 **12.22 dB**、PESQ 为 **2.48**，均低于论文表中的数值。这些数字属于归档评测，本次新下载包未重新执行这批评测。 [案例与结果分析](docs/group-a048-results.md)
+课程方法页可直接查看输入、输出与水印残差波形、16 位消息对照，以及按编辑切换的检测与归因图表和音质消融表。PaperFast 正式评测的 16 种编辑平均检测准确率为 **96.92%**，平均条件归因为 **94.93%**。变速下检测准确率为 **51.97%**，检测真正率为 **3.93%**。完整模型的 SI-SNR 为 **13.03 dB**，PESQ 为 **2.590**。 [案例与结果分析](docs/group-a048-results.md)
 
 ## 8. 验证与已知限制
 
-- npm test 和 npm run build 已通过。云端验收覆盖样例写入、输出下载、再次上传读回、报告下载以及错误 WAV 拒收。A048 组规范化版本在本地浏览器复测了这些流程，并用另一段普通话合成语音写入、回读消息 48，16/16 位一致。
+- `npm test` 和 `npm run build` 已通过。正式案例使用同一个 5 秒输入写入消息 2026，导出 PCM16 WAV 后重新上传，成功回读 2026，16/16 位一致。离线指标来自正式评测汇总表。
 - 云端现场演示要求 ECS 开机并建立 SSH 隧道。停机期间可在 GitHub 查看代码、样例和报告。
 - 推理同步返回，长音频等待时间随素材和负载变化。关闭页面或取消等待后，已开始的推理可能继续。任务输出保存在内存中，链接最多有效 15 分钟，容量满时会先清除最早的结果，请及时下载。
 - 页面使用固定 identity 阈值直接回读消息。离线条件归因按编辑校准阈值，并使用候选用户池。现场样例与离线指标应分别解读。

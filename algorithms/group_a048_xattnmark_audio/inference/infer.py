@@ -1,13 +1,8 @@
 """Standalone inference. Input and output WAVs are mono 16 kHz signed PCM16."""
-import argparse, json, wave
+import argparse, hashlib, json, sys, wave
 from pathlib import Path
 import numpy as np
 import torch
-from xattnmark_repro.model import XAttnMark, ModelConfig
-
-ROOT=Path(__file__).resolve().parent
-META=json.loads((ROOT/"metadata.json").read_text())
-WEIGHTS=ROOT/"full_73000_ema.pt"
 SR=16000
 
 
@@ -31,10 +26,29 @@ def write_wav(path,y):
 
 
 class Watermarker:
-    def __init__(self,device="cpu",weights=WEIGHTS):
-        self.device=device
-        self.model=XAttnMark(ModelConfig.from_dict(META["model"]))
-        self.model.load_state_dict(torch.load(weights,map_location="cpu",weights_only=True),strict=True)
+    def __init__(self, model_dir, device="cpu"):
+        model_dir = Path(model_dir).resolve()
+        self.metadata = json.loads((model_dir / "metadata.json").read_text(encoding="utf-8"))
+        release = json.loads((model_dir / "model.json").read_text(encoding="utf-8"))
+        if (release["source_sha256"] != self.metadata["sha256"] or
+                release["step"] != self.metadata["step"] or release["model"] != self.metadata["model"]):
+            raise ValueError("Model export does not match the calibrated metadata")
+        weights = model_dir / "ema.pt"
+        with weights.open("rb") as stream:
+            digest = hashlib.sha256()
+            for block in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(block)
+        if digest.hexdigest() != release["ema_sha256"]:
+            raise ValueError("EMA weights do not match the release checksum")
+        sys.path.insert(0, str(model_dir))
+        try:
+            from model import ModelConfig, XAttnMark
+        finally:
+            sys.path.pop(0)
+        self.device = device
+        self.ema_sha256 = digest.hexdigest()
+        self.model = XAttnMark(ModelConfig.from_dict(release["model"]))
+        self.model.load_state_dict(torch.load(weights, map_location="cpu", weights_only=True), strict=True)
         self.model.to(device).eval()
 
     def chunks(self,x):
@@ -59,7 +73,7 @@ class Watermarker:
         score=float(torch.cat([r["detection_prob"] for r in results]).mean())
         logits=torch.cat([r["msg_logits"] for r in results]).mean(0)
         bits="".join(str(int(v)) for v in (logits>0).tolist())
-        threshold=META["thresholds"]["identity"]
+        threshold=self.metadata["thresholds"]["identity"]
         hit=score>=threshold
         return dict(score=score,threshold=threshold,detected=hit,raw_bits=bits,
                     message=int(bits,2) if hit else None)
@@ -80,6 +94,7 @@ def process(model,source,output=None,message=None):
 
 if __name__=="__main__":
     p=argparse.ArgumentParser()
+    p.add_argument("--model-dir", type=Path, required=True)
     p.add_argument("source")
     p.add_argument("--output")
     p.add_argument("--message",type=int,default=2026)
@@ -89,7 +104,7 @@ if __name__=="__main__":
     if args.report and Path(args.report).resolve() in [Path(v).resolve() for v in (args.source,args.output) if v]:
         p.error("Choose a separate report path")
     torch.set_num_threads(2)
-    report=process(Watermarker(args.device),args.source,args.output,args.message)
+    report=process(Watermarker(args.model_dir, args.device),args.source,args.output,args.message)
     text=json.dumps(report,indent=2,allow_nan=False)
     if args.report:Path(args.report).write_text(text)
     print(text)

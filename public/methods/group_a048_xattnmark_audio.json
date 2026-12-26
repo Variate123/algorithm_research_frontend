@@ -4,7 +4,7 @@
   "title": "XAttnMark 音频水印",
   "english": "XAttnMark · Audio Watermarking",
   "category": "内容水印",
-  "summary": "给音频嵌入 16 位消息，导出后可重新检测并核对消息。",
+  "summary": "用 PaperFast 73k EMA 给音频嵌入 16 位消息，导出后可重新检测并核对消息。",
   "description": "复现 Yixin Liu 等人的《XAttnMark: Learning Robust Audio Watermarking with Cross-Attention》（arXiv:2502.04230）。使用 73,000 步 EMA 权重，支持 16 kHz、单声道、PCM16 WAV，时长 1–60 秒。写入后对导出的 WAV 重新检测。现场检测使用 identity 阈值，变速后可能无法准确回读。结果链接最多保留 15 分钟。取消等待后，已开始的推理可能继续完成。",
   "team": "A048 组",
   "version": "1.0.0",

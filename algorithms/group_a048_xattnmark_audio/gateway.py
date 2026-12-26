@@ -184,6 +184,7 @@ class Handler(SimpleHTTPRequestHandler):
             finally:
                 self.server.inference_slots.release()
             report = result["report"]
+            report.update(seconds=result["seconds"], waveforms=result["waveforms"])
             files = {"report.json": ("application/json; charset=utf-8",
                                     json.dumps(report, ensure_ascii=False, indent=2).encode())}
             if mode == "embed":

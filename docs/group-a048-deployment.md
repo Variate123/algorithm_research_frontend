@@ -25,7 +25,7 @@
     sudo systemctl enable xattnmark-course.service
     sudo systemctl restart xattnmark-course.service
 
-课程 systemd 单元依赖已部署的 `xattnmark-demo.service`。README 中发布的独立 EMA 包没有校准后的检测阈值，不能直接替换该服务的模型目录。 [课程部署单元](../algorithms/group_a048_xattnmark_audio/xattnmark-course.service)
+课程 systemd 单元依赖 `xattnmark-demo.service`。正式模型目录为 `/opt/xattnmark-demo/paperfast-119/report`。将 Release 解压出的模型文件与本仓库的校准配置、四张结果表、样例组装在同一个目录，步骤见根目录 README。服务需调用本仓库的 `inference_service.py`，它会拒绝加载与校准配置来源不一致的导出包。云端部署同步更新两项服务，核对 `/healthz` 的模型名、EMA SHA-256 与 `identity_threshold=0.9938837289810181`。 [课程部署单元](../algorithms/group_a048_xattnmark_audio/xattnmark-course.service)
 
 检查云端服务：
 

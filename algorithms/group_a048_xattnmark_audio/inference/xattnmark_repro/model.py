@@ -257,7 +257,8 @@ class XAttnMarkDetector(nn.Module):
         self.cfg = cfg
         self.nbits = cfg.nbits
         self.latent_dim = cfg.latent_dim
-        self.embedding = embedding
+        if cfg.message_head=="cross_attention":
+            self.embedding = embedding
 
         det_kwargs = _seanet_kwargs(
             cfg,
@@ -269,7 +270,7 @@ class XAttnMarkDetector(nn.Module):
         self.encoder = SEANetEncoderKeepDimension(**det_kwargs)
         self.detection_head = nn.Conv1d(cfg.latent_dim, 2, kernel_size=1)
 
-        if cfg.message_head in ("cross_attention","demod_linear"):
+        if cfg.message_head == "cross_attention":
             # W_dem in R^{T x K} (T = waveform-level length of the frame latent)
             self.W_dem = nn.Parameter(torch.empty(cfg.segment_samples, cfg.nbits))
             nn.init.normal_(self.W_dem, mean=0.0, std=1.0 / math.sqrt(cfg.segment_samples))
@@ -277,9 +278,6 @@ class XAttnMarkDetector(nn.Module):
             self.W_K = nn.Linear(2 * cfg.latent_dim, cfg.latent_dim, bias=True)
             self.W_V = nn.Linear(2 * cfg.latent_dim, cfg.latent_dim, bias=True)
             self.W_dec = nn.Linear(cfg.latent_dim, 1, bias=True)
-            if cfg.message_head == "demod_linear":
-                # Consume the same RNG draws, retaining only the demodulator and output layer.
-                del self.W_Q, self.W_K, self.W_V
         elif cfg.message_head == "linear":
             # AudioSeal-style: per-frame linear head, averaged over time.
             self.msg_linear = nn.Linear(cfg.latent_dim, cfg.nbits, bias=True)
@@ -288,7 +286,7 @@ class XAttnMarkDetector(nn.Module):
 
     def message_head(self, h_x: torch.Tensor) -> torch.Tensor:
         """h_x: [B, H, T] -> message logits [B, K]."""
-        if self.cfg.message_head in ("cross_attention","demod_linear"):
+        if self.cfg.message_head == "cross_attention":
             T = h_x.shape[-1]
             if T != self.cfg.segment_samples:
                 raise ValueError(
@@ -296,8 +294,6 @@ class XAttnMarkDetector(nn.Module):
                     f"got {T}. Use fixed 1s chunks."
                 )
             h_dem = torch.einsum("bht,tk->bkh", h_x, self.W_dem)  # [B, K, H]
-            if self.cfg.message_head=="demod_linear":
-                return self.W_dec(torch.nn.functional.elu(h_dem)).squeeze(-1)
             Q = self.W_Q(h_dem)  # [B, K, H]
             E_prime = self.embedding.merged()  # [K, 2H]
             K_mat = self.W_K(E_prime)  # [K, H]
@@ -364,14 +360,14 @@ class XAttnMark(nn.Module):
         # Unique parameter count for generator and detector, treating the shared table
         # as belonging to the generator (the detector's parameter count includes it only
         # in `detector_with_shared`).
-        shared = sum(p.numel() for p in self.embedding.parameters())
+        shared = sum(p.numel() for p in set(self.generator.parameters()) & set(self.detector.parameters()))
         gen = self.count_parameters(self.generator)
         det = self.count_parameters(self.detector)
         total = self.count_parameters(self)
         return {
             "generator": gen,
-            "detector": det,
-            "detector_with_shared": det + shared,
+            "detector": det - shared,
+            "detector_with_shared": det,
             "total_unique": total,
             "shared_embedding": shared,
         }

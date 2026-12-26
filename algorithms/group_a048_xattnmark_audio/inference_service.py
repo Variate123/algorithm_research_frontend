@@ -5,7 +5,6 @@ import csv
 import io
 import json
 import logging
-import sys
 import threading
 import wave
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -14,6 +13,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import numpy as np
 import torch
+from inference.infer import Watermarker
 
 MAX_UPLOAD = 2 * 1024 * 1024
 EXPERIMENTS = ("Table1", "Table4", "Table6", "Table7")
@@ -46,7 +46,8 @@ def wav_bytes(samples):
 
 
 def case_payload(inference, source, samples, message=None, strength=1.0):
-    report = {"input": inference.detect(samples)}
+    report = {"input": inference.detect(samples), "model": inference.metadata["name"],
+              "checkpoint_step": inference.metadata["step"], "ema_sha256": inference.ema_sha256}
     result = {
         "report": report, "seconds": len(samples) / 16000,
         "input_wav": base64.b64encode(source).decode(),
@@ -82,13 +83,10 @@ def case_payload(inference, source, samples, message=None, strength=1.0):
 
 class App:
     def __init__(self, model_dir, device):
-        sys.path.insert(0, str(model_dir))
-        from infer import META, Watermarker
-
-        self.model = Watermarker(device)
+        self.model = Watermarker(model_dir, device)
         self.lock = threading.Lock()
         self.device = device
-        self.step = META["step"]
+        self.step = self.model.metadata["step"]
         self.sample = (model_dir / "samples/xattnmark_audio/input.wav").read_bytes()
         self.case = self.run(self.sample, 2026)
         self.results = {}
@@ -128,8 +126,15 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         route = urlsplit(self.path).path
         app = self.server.app
-        if route == "/healthz":
+        assets = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
+                  "/styles.css": ("styles.css", "text/css")}
+        if self.server.static_dir and route in assets:
+            filename, mime = assets[route]
+            self.send_data(200, (self.server.static_dir / filename).read_bytes(), mime + "; charset=utf-8")
+        elif route == "/healthz":
             self.json(200, {"ready": True, "device": app.device, "checkpoint_step": app.step,
+                            "model": app.model.metadata["name"], "ema_sha256": app.model.ema_sha256,
+                            "identity_threshold": app.model.metadata["thresholds"]["identity"],
                             "demo_verified": app.case["report"]["verified"]})
         elif route == "/api/case":
             self.json(200, app.case)
@@ -189,6 +194,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model-dir", type=Path, required=True)
     parser.add_argument("--port", type=int, default=8787)
+    parser.add_argument("--static-dir", type=Path, help="Optional standalone workbench assets")
     parser.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
     args = parser.parse_args()
     torch.set_num_threads(2)
@@ -197,6 +203,7 @@ def main():
         parser.exit(1, "Bundled demonstration did not pass readback.\n")
     with ThreadingHTTPServer(("127.0.0.1", args.port), Handler) as server:
         server.app = app
+        server.static_dir = args.static_dir.resolve() if args.static_dir else None
         print(f"Serving XAttnMark step {app.step} ({app.device})", flush=True)
         server.serve_forever()
 

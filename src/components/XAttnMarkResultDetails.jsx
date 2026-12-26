@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
+import { XAttnMarkCase } from './XAttnMarkAnalysis.jsx';
 import './xattnmark-results.css';
 
 const percent = score => (score * 100).toFixed(2) + '%';
@@ -46,7 +47,8 @@ function Readback({ report }) {
   </div>;
 }
 
-function ReportDetails({ url }) {
+export function ReportDetails({ url }) {
+  const titleId = useId();
   const [report, setReport] = useState(null);
   const [failed, setFailed] = useState(false);
 
@@ -69,8 +71,8 @@ function ReportDetails({ url }) {
     return () => controller.abort();
   }, [url]);
 
-  return <section className="xattnmark-results" aria-labelledby="xattnmark-results-title">
-    <h3 id="xattnmark-results-title">水印检测与回读</h3>
+  return <section className="xattnmark-results" aria-labelledby={titleId}>
+    <h3 id={titleId}>水印检测与回读</h3>
     {!report && <p role="status">
       {failed ? '暂时无法显示检测详情。可尝试打开下方的 JSON 报告，或重新运行。' : '正在读取检测报告…'}
     </p>}
@@ -81,6 +83,7 @@ function ReportDetails({ url }) {
         {report.output && <DetectionCard label="导出的带水印 WAV" detection={report.output} />}
       </div>
       {report.output && <Readback report={report} />}
+      <XAttnMarkCase report={report} />
     </>}
   </section>;
 }

@@ -1,7 +1,7 @@
 {
-  "name": "XAttnMark full g100",
-  "source": "main_queue_runs/main-g100-119/full/checkpoint_last.pt",
-  "sha256": "f13bf1933a78429a67de9fd3a3e8ce3933c93cc0bcab4d22a3e5c4e0b64f2331",
+  "name": "XAttnMark PaperFast Full",
+  "source": "runs/paper-fast-119/full/checkpoint_last.pt",
+  "sha256": "98ad120cd27520b2c8b5066961fbc6e01da1343afd54788837cf30756fc406c8",
   "step": 73000,
   "model": {
     "nbits": 16,
@@ -28,21 +28,21 @@
   "weights": "ema",
   "sample_rate": 16000,
   "thresholds": {
-    "aac": 0.6931118369102478,
-    "bandpass": 0.9788867831230164,
-    "boost": 0.9767178297042847,
-    "crop": 0.37411531805992126,
-    "duck": 0.9780240654945374,
-    "echo": 0.9770597219467163,
-    "encodec": 0.4295300841331482,
-    "highpass": 0.9789366722106934,
-    "identity": 0.9772334098815918,
-    "lowpass": 0.9758867621421814,
-    "mp3": 0.9772496819496155,
-    "pink_noise": 0.9772167205810547,
-    "resample": 0.9772374629974365,
-    "smooth": 0.5262197256088257,
-    "speed": 0.19300229847431183,
-    "white_noise": 0.9772048592567444
+    "identity": 0.9938837289810181,
+    "bandpass": 0.9917819499969482,
+    "boost": 0.9941301941871643,
+    "duck": 0.9937368631362915,
+    "echo": 0.9931445121765137,
+    "highpass": 0.9891188740730286,
+    "lowpass": 0.9947525858879089,
+    "mp3": 0.9938920140266418,
+    "pink_noise": 0.9937578439712524,
+    "white_noise": 0.9939274191856384,
+    "smooth": 0.5870705246925354,
+    "speed": 0.4625685513019562,
+    "resample": 0.9938885569572449,
+    "aac": 0.9939713478088379,
+    "encodec": 0.8022158741950989,
+    "crop": 0.33966341614723206
   }
 }
