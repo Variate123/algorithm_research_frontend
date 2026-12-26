@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { algorithmEndpoint, validateManifest, validateParameters, validateFile, normalizeParameters, safeUrl, defaultsFor } from '../src/lib/contract.js';
+import { validateManifest, validateParameters, validateFile, normalizeParameters, safeUrl, defaultsFor } from '../src/lib/contract.js';
 import { runAlgorithm, encodeWav, addAudioMarker } from '../src/services/algorithms.js';
 
 const readJson = async path => JSON.parse(await readFile(new URL(path, import.meta.url), 'utf8'));
@@ -17,11 +17,11 @@ test('内置方法、视频模板及参数默认值符合统一契约', () => {
   }
 });
 
-test('同站点算法地址按页面来源解析，拒绝协议相对地址', () => {
-  const page = 'http://127.0.0.1:8790/#/methods/group_a048_xattnmark_audio';
-  assert.equal(algorithmEndpoint(xattnmark.adapter.endpoint, page), 'http://127.0.0.1:8790/api/xattnmark/process');
-  assert.throws(() => algorithmEndpoint('//example.com/process', page));
-  assert.throws(() => algorithmEndpoint('/\\example.com/process', page));
+test('XAttnMark 通过课程原有的完整 HTTP 地址校验', () => {
+  assert.equal(xattnmark.adapter.endpoint, 'http://127.0.0.1:8790/api/xattnmark/process');
+  for (const endpoint of ['/api/xattnmark/process', '//example.com/process']) {
+    assert.throws(() => validateManifest({ ...xattnmark, adapter: { type: 'http', endpoint } }), /完整/);
+  }
 });
 
 test('接入配置拒绝缺失样例、字段冲突、不安全地址和无效默认值', () => {

@@ -11,12 +11,6 @@ export function safeUrl(value, base = globalThis.location?.href || 'http://local
   return parsed.href;
 }
 
-export function algorithmEndpoint(value, base = globalThis.location?.href || 'http://localhost/') {
-  if (typeof value === 'string' && /^https?:\/\//.test(value)) return safeUrl(value, base);
-  if (typeof value === 'string' && /^\/[a-zA-Z0-9_-][a-zA-Z0-9_/-]*$/.test(value)) return safeUrl(value, base);
-  throw new Error('算法接口需要完整的 HTTP(S) 地址或同站点绝对路径。');
-}
-
 export function validateManifest(method) {
   if (!method || typeof method !== 'object' || Array.isArray(method)) throw new Error('方法配置必须是 JSON 对象。');
   if (method.schema_version !== '1.0') throw new Error('schema_version 应为 1.0。');
@@ -58,7 +52,8 @@ export function validateManifest(method) {
     }
   }
   if (method.adapter?.type === 'http') {
-    algorithmEndpoint(method.adapter.endpoint);
+    if (!/^https?:\/\//.test(method.adapter.endpoint)) throw new Error('算法接口需要完整的 HTTP(S) 地址。');
+    safeUrl(method.adapter.endpoint);
   } else if (method.adapter?.type !== 'browser' || !['image_watermark', 'audio_marker'].includes(method.adapter.handler)) {
     throw new Error('请选择 HTTP 接口或平台内置的浏览器示例。');
   }

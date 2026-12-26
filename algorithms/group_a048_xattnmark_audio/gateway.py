@@ -22,6 +22,7 @@ TTL = 15 * 60
 METHOD_ID = b"group_a048_xattnmark_audio"
 ROUTE = "/api/xattnmark/process"
 ARTIFACT = re.compile(r"/api/xattnmark/files/([a-f0-9]{32})/(output\.wav|report\.json)")
+DEV_ORIGINS = {"http://127.0.0.1:5173", "http://localhost:5173"}
 HTTP = build_opener(ProxyHandler({}))
 
 
@@ -111,7 +112,7 @@ def infer(port, source, mode, number, strength):
             raise RequestProblem(exc.code, "需要 16 kHz、单声道、PCM16 WAV，时长 1–60 秒。")
         raise RequestProblem(502, "推理服务返回异常。")
     except (URLError, TimeoutError, ValueError):
-        raise RequestProblem(503, "推理服务暂不可用，请检查华为云模型服务后重试。")
+        raise RequestProblem(503, "推理服务暂不可用，请确认 XAttnMark 模型服务已启动后重试。")
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -127,6 +128,24 @@ class Handler(SimpleHTTPRequestHandler):
     def list_directory(self, path):
         self.send_error(HTTPStatus.NOT_FOUND)
         return None
+
+    def end_headers(self):
+        if getattr(self, "path", "").startswith("/api/xattnmark/"):
+            self.send_header("Vary", "Origin")
+            origin = self.headers.get("Origin")
+            if origin in DEV_ORIGINS:
+                self.send_header("Access-Control-Allow-Origin", origin)
+        super().end_headers()
+
+    def do_OPTIONS(self):
+        path = urlsplit(self.path).path
+        if path != ROUTE and not ARTIFACT.fullmatch(path):
+            self.send_json(404, {"error": "算法接口不存在。"})
+            return
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Methods", "POST" if path == ROUTE else "GET, HEAD")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.end_headers()
 
     def reply(self, status, body, mime, *, head=False):
         self.send_response(status)
