@@ -21,7 +21,9 @@ const speed = table1.find(row => row.Edit === 'speed');
 const meanDetect = table6.find(row => row.Edit === 'Average');
 const meanPool = table7.find(row => row.Edit === 'Average');
 const [full, noTf, noGamma] = ['full', 'no_tf', 'no_gamma'].map(name => table4.find(row => row.Model === name));
-const percent = value => (value * 100).toFixed(2) + '%';
+const percent = new Intl.NumberFormat('zh-CN', {
+  style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2,
+}).format;
 const metricViews = {
   acc: { label: '检测准确率', rows: table1, key: 'acc' },
   att: { label: '条件归因（三池平均）', rows: table1, key: 'att' },

@@ -2,7 +2,7 @@ import { useEffect, useId, useState } from 'react';
 import { XAttnMarkCase } from './XAttnMarkAnalysis.jsx';
 import './xattnmark-results.css';
 
-const percent = score => (score * 100).toFixed(2) + '%';
+const percent = score => (score * 100).toFixed(score > 0.99995 && score < 1 ? 5 : 2) + '%';
 const validScore = value => Number.isFinite(value) && value >= 0 && value <= 1;
 const validMessage = value => Number.isInteger(value) && value >= 0 && value <= 65535;
 const validDetection = value => value && validScore(value.score) &&
